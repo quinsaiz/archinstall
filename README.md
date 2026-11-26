@@ -175,21 +175,23 @@ hwclock --systohc
 
 #### Localization and Regional Formats
 
-English system language (`en_US`), ISO dates and 24-hour time (`en_DK`), and Ukrainian formats for numbers, currency, measurement units, and paper size (`uk_UA`):
+English system language (`en_US`), ISO dates and time (`en_GB`), and Ukrainian formats for numbers, currency, measurement units, and paper size (`uk_UA`):
 
 ```bash
-sed -i -E 's/^#\s*((en_US|en_DK|uk_UA)\.UTF-8 UTF-8)/\1/' /etc/locale.gen
+sed -i -E 's/^#\s*((en_US|en_GB|uk_UA)\.UTF-8 UTF-8)/\1/' /etc/locale.gen
 locale-gen
 
 cat > /etc/locale.conf << 'EOF'
 LANG=en_US.UTF-8
-LC_TIME=en_DK.UTF-8
+LC_TIME=en_GB.UTF-8
 LC_MONETARY=uk_UA.UTF-8
 LC_NUMERIC=uk_UA.UTF-8
 LC_MEASUREMENT=uk_UA.UTF-8
 LC_PAPER=uk_UA.UTF-8
 EOF
 ```
+
+> For GNOME, en_DK would probably be a better choice
 
 <details>
 <summary>Optional: Full Ukrainian system interface and TTY console</summary>

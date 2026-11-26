@@ -500,14 +500,14 @@ chroot_locale() {
   info "Localization ($LOCALE_MODE)"
   local l lang
   if [[ $LOCALE_MODE == auto ]]; then
-    sed -i -E 's/^#\s*((en_US|en_DK|uk_UA)\.UTF-8 UTF-8)/\1/' /etc/locale.gen
-    for l in en_US en_DK uk_UA; do
+    sed -i -E 's/^#\s*((en_US|en_GB|uk_UA)\.UTF-8 UTF-8)/\1/' /etc/locale.gen
+    for l in en_US en_GB uk_UA; do
       grep -q "^${l}\.UTF-8 UTF-8" /etc/locale.gen || die "${l}.UTF-8 missing in /etc/locale.gen"
     done
     locale-gen
     cat > /etc/locale.conf << 'EOF'
 LANG=en_US.UTF-8
-LC_TIME=en_DK.UTF-8
+LC_TIME=en_GB.UTF-8
 LC_MONETARY=uk_UA.UTF-8
 LC_NUMERIC=uk_UA.UTF-8
 LC_MEASUREMENT=uk_UA.UTF-8
