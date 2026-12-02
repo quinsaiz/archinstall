@@ -422,7 +422,7 @@ sudo pacman -S --needed \
 
 ```bash
 sudo pacman -S --needed \
-  pipewire pipewire-pulse pipewire-alsa pipewire-jack \
+  pipewire pipewire-pulse pipewire-alsa pipewire-jack rtkit \
   alsa-utils wireplumber easyeffects lsp-plugins-lv2 calf
 ```
 
@@ -686,11 +686,15 @@ sudo systemctl enable --now snapper-timeline.timer snapper-cleanup.timer
 Not needed with 16+ GB RAM and `zram` unless you plan to use hibernation (which also requires the `resume` hook and `resume_offset`).
 
 ```bash
-# For ext4
-sudo fallocate -l 8G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
-
 # For btrfs (create in a dedicated subvolume without snapshots)
-sudo btrfs filesystem mkswapfile --size 8g /swapfile && sudo swapon /swapfile
+sudo btrfs filesystem mkswapfile --size 8g /swapfile && \
+sudo swapon /swapfile
+
+# For ext4
+sudo fallocate -l 8G /swapfile && \
+sudo chmod 600 /swapfile && \
+sudo mkswap /swapfile && \
+sudo swapon /swapfile
 
 # Add to fstab
 echo '/swapfile none swap defaults 0 0' | sudo tee -a /etc/fstab > /dev/null
@@ -734,6 +738,15 @@ For `systemd-boot` with a signed kernel (Microsoft keys remain enrolled so Windo
    ```bash
    sudo sbctl verify 2>&1 | grep -E "vmlinuz|systemd-boot|BOOTX64"
    ```
+
+### Wi-Fi Regulatory Domain
+
+```bash
+sudo pacman -S --needed wireless-regdb && \
+sudo sed -i -E '/^WIRELESS_REGDOM=/s/^/#/; s/^#\s*(WIRELESS_REGDOM="UA")/\1/' /etc/conf.d/wireless-regdom && \
+sudo set-wireless-regdom && \
+iw reg get
+```
 
 ## Quick System Checks
 

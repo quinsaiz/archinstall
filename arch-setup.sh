@@ -36,7 +36,7 @@ FONT_PKGS=(
 )
 
 SOUND_PKGS=(
-  pipewire pipewire-pulse pipewire-alsa pipewire-jack
+  pipewire pipewire-pulse pipewire-alsa pipewire-jack rtkit
   alsa-utils wireplumber easyeffects lsp-plugins-lv2 calf
 )
 
