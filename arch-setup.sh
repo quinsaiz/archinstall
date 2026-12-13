@@ -162,15 +162,34 @@ ask_password() {
 
 ask_partition() {
   local -n __out=$1
-  local reply
+  local reply default=${3:-}
+  if [[ -n $default ]]; then
+    ok "Detected: $default ($(lsblk -dno SIZE,FSTYPE "$default" | xargs))"
+  fi
   while true; do
-    read -rp "$2 (e.g. /dev/nvme0n1p1): " reply
+    read -rp "$2${default:+ [$default]} (e.g. /dev/nvme0n1p1): " reply
+    reply=${reply:-$default}
     if [[ -b $reply && $(lsblk -dno TYPE "$reply") == part ]]; then
       __out=$reply
       return 0
     fi
     warn "'$reply' is not a partition."
   done
+}
+
+find_parts() {
+  local path
+  while read -r path; do
+    findmnt -rn -S "$path" > /dev/null || echo "$path"
+  done < <(lsblk -rno PATH,TYPE,PARTTYPE,PKNAME,LABEL \
+    | awk -v t="$1" -v d="${2:-}" \
+      '$2 == "part" && tolower($3) == t && $5 !~ /^ARCHISO/ && (d == "" || $4 == d) {print $1}')
+}
+
+suggest_partition() {
+  local -a found
+  mapfile -t found < <(find_parts "$@")
+  if ((${#found[@]} == 1)); then echo "${found[0]}"; fi
 }
 
 # --------------------------------------------------------------------------- #
@@ -244,9 +263,15 @@ collect_install_config() {
     done
   fi
 
+  local root_guess esp_guess
   while true; do
-    ask_partition ROOT_PART "Root partition"
-    ask_partition ESP_PART "EFI (ESP) partition"
+    root_guess=$(suggest_partition 0fc63daf-8483-4772-8e79-3d69d8477de4)
+    ask_partition ROOT_PART "Root partition" "$root_guess"
+    esp_guess=$(suggest_partition c12a7328-f81f-11d2-ba4b-00a0c93ec93b "$(lsblk -dno PKNAME "$ROOT_PART")")
+    if [[ -z $esp_guess ]]; then
+      esp_guess=$(suggest_partition c12a7328-f81f-11d2-ba4b-00a0c93ec93b)
+    fi
+    ask_partition ESP_PART "EFI (ESP) partition" "$esp_guess"
     if [[ $ROOT_PART == "$ESP_PART" ]]; then
       warn "Root and ESP must be different partitions."
     elif findmnt -rn -S "$ROOT_PART" > /dev/null; then
@@ -566,6 +591,10 @@ chroot_bootloader() {
     options="root=UUID=${uuid} rootflags=subvol=@ rw zswap.enabled=0"
   fi
 
+  if grep -qs '^0x10de$' /sys/bus/pci/devices/*/vendor; then
+    options+=" modprobe.blacklist=nouveau"
+  fi
+
   local ucode
   ucode=$(detect_ucode)
   if [[ -n $ucode ]] && ! grep -qE '^HOOKS=.*\bmicrocode\b' /etc/mkinitcpio.conf; then
@@ -700,7 +729,7 @@ step_programs() {
   info "Programs"
   pac "${BASIC_PKGS[@]}"
   if [[ $DE == gnome ]]; then pac "${GNOME_ONLY_PKGS[@]}"; fi
-  pac steam gamemode lib32-gamemode
+  pac steam gamemode lib32-gamemode mangohud lib32-mangohud
   as_root usermod -aG gamemode "$USER"
 }
 
@@ -891,9 +920,14 @@ step_snapper() {
 }
 
 step_finalize() {
-  info "Hardening the boot menu"
   if ! as_root grep -q '^editor' /boot/loader/loader.conf; then
+    info "Hardening the boot menu"
     echo 'editor no' | as_root tee -a /boot/loader/loader.conf > /dev/null
+  fi
+
+  if as_root grep -qF 'modprobe.blacklist=nouveau' /boot/loader/entries/arch.conf; then
+    info "Removing the temporary nouveau blacklist"
+    as_root sed -i '/^options/ s/ modprobe\.blacklist=nouveau//' /boot/loader/entries/arch.conf
   fi
 }
 
