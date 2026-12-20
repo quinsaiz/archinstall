@@ -729,7 +729,7 @@ step_programs() {
   info "Programs"
   pac "${BASIC_PKGS[@]}"
   if [[ $DE == gnome ]]; then pac "${GNOME_ONLY_PKGS[@]}"; fi
-  pac steam gamemode lib32-gamemode mangohud lib32-mangohud
+  pac steam gamemode lib32-gamemode mangohud lib32-mangohud ntsync-autoload
   as_root usermod -aG gamemode "$USER"
 }
 

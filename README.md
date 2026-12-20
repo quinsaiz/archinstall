@@ -436,7 +436,7 @@ sudo curl -L "https://github.com/Rikorose/DeepFilterNet/releases/download/v0.5.6
 #### Gaming
 
 ```bash
-sudo pacman -S --needed steam gamemode lib32-gamemode && \
+sudo pacman -S --needed steam gamemode lib32-gamemode ntsync-autoload && \
 sudo usermod -aG gamemode "$USER"
 ```
 
